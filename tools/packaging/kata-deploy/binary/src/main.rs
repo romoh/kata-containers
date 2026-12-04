@@ -5,6 +5,7 @@
 
 mod artifacts;
 mod config;
+mod config_only;
 mod health;
 mod k8s;
 mod rootless;
@@ -67,6 +68,8 @@ impl From<LogLevel> for log::LevelFilter {
 
 #[derive(clap::ValueEnum, Clone, Debug)]
 enum Action {
+    /// Reconcile an override for an externally installed Kata configuration.
+    ReconcileConfig,
     Install,
     Cleanup,
     Reset,
@@ -123,6 +126,7 @@ impl Action {
             // The SELinux stage is shared by install and cleanup. It must be
             // able to restore the policy even when installation was rejected.
             Self::InstallStageSelinuxPolicy
+            | Self::ReconcileConfig
             | Self::Cleanup
             | Self::CleanupStageRevertCri
             | Self::CleanupStageRemoveArtifacts
@@ -233,6 +237,10 @@ async fn run() -> Result<()> {
         return Err(anyhow::anyhow!("This program must be run as root"));
     }
 
+    if matches!(args.action, Action::ReconcileConfig) {
+        return config_only::run().await;
+    }
+
     let config = config::Config::from_env()?;
     args.action.validate_install_config(&config)?;
     if matches!(
@@ -249,6 +257,7 @@ async fn run() -> Result<()> {
         verify_node_machine_id()?;
     }
     let action_str = match args.action {
+        Action::ReconcileConfig => unreachable!("handled before installer setup"),
         Action::Install => "install",
         Action::Cleanup => "cleanup",
         Action::Reset => "reset",
@@ -292,6 +301,7 @@ async fn run() -> Result<()> {
     };
 
     match args.action {
+        Action::ReconcileConfig => unreachable!("handled before installer setup"),
         Action::Install => {
             use tokio::signal::unix::{signal, SignalKind};
             let mut sigterm = match signal(SignalKind::terminate()) {

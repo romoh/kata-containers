@@ -43,6 +43,7 @@ else
 		"kata-deploy-invalid-dcgm.bats" \
 		"kata-deploy-cri-replay.bats" \
 		"kata-deploy-reconcile.bats" \
+		"kata-deploy-config-only.bats" \
 		"kata-deploy-node-binaries.bats" \
 		"kata-deploy-installation-prefix.bats" \
 	)

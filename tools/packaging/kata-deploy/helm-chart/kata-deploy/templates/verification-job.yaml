@@ -5,7 +5,7 @@ SPDX-License-Identifier: Apache-2.0
 Verification Job - runs after kata-deploy installation to validate Kata is working.
 Only created when verification.pod is provided.
 */ -}}
-{{- if .Values.verification.pod }}
+{{- if and (ne .Values.mode "config-only") .Values.verification.pod }}
 {{- $isJob := eq (.Values.deploymentMode | default "daemonset") "job" }}
 {{- $base := .Chart.Name }}
 {{- if .Values.env.multiInstallSuffix }}{{- $base = printf "%s-%s" .Chart.Name .Values.env.multiInstallSuffix }}{{- end }}

@@ -1,3 +1,4 @@
+{{- if ne .Values.mode "config-only" }}
 {{- if eq (.Values.deploymentMode | default "daemonset") "daemonset" }}
 {{- /*
   Only daemonset mode needs this: its pod labels its own node and reads its own
@@ -255,3 +256,4 @@ subjects:
   name: {{ .Chart.Name }}-sa-cleanup
 {{- end }}
   namespace: {{ .Release.Namespace }}
+{{- end }}

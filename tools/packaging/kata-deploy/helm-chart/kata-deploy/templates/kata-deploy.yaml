@@ -1,4 +1,4 @@
-{{- if eq (.Values.deploymentMode | default "daemonset") "daemonset" -}}
+{{- if and (ne .Values.mode "config-only") (eq (.Values.deploymentMode | default "daemonset") "daemonset") -}}
 {{- /* Only the staged install can place these, and it says so. Validated here
        because the templates that stage them render in job mode alone. */}}
 {{- $_ := include "kata-deploy.nodeBinaries" . -}}

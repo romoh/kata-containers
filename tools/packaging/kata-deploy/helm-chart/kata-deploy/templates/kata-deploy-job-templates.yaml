@@ -12,7 +12,7 @@ It is a normal (non-hook) resource: Helm creates it before the post-install
 dispatcher hook runs, and it still exists during the pre-delete cleanup hook
 (release resources are torn down only after pre-delete hooks complete).
 */ -}}
-{{- if eq (.Values.deploymentMode | default "daemonset") "job" }}
+{{- if and (ne .Values.mode "config-only") (eq (.Values.deploymentMode | default "daemonset") "job") }}
 {{- $base := .Chart.Name }}
 {{- if .Values.env.multiInstallSuffix }}
 {{- $base = printf "%s-%s" .Chart.Name .Values.env.multiInstallSuffix }}

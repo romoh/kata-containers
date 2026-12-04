@@ -1,4 +1,4 @@
-{{- if .Values.containerd.userDropIn | trim }}
+{{- if and (ne .Values.mode "config-only") (.Values.containerd.userDropIn | trim) }}
 apiVersion: v1
 kind: ConfigMap
 metadata:

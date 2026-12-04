@@ -13,7 +13,7 @@ out of the selection is left for the next upgrade. Such a node is usually a labe
 gone wrong somewhere, and dismantling a host on a timer with nobody watching is
 the worse outcome.
 */ -}}
-{{- if eq (.Values.deploymentMode | default "daemonset") "job" }}
+{{- if and (ne .Values.mode "config-only") (eq (.Values.deploymentMode | default "daemonset") "job") }}
 {{- $reconcile := .Values.job.reconcile | default dict }}
 {{- if $reconcile.enabled }}
 {{- $root := . }}

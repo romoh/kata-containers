@@ -1,4 +1,17 @@
-# Deployment model for installing/cleaning up Kata on nodes.
+# install owns Kata artifacts and CRI registration; config-only only reconciles
+# an override beside an existing, externally managed Kata configuration.
+mode: install  # install | config-only
+
+configOnly:
+  # Required in config-only mode. Resolve the configuration used by the existing
+  # runtime handler; do not assume the path from an upstream installation.
+  configDir: ""
+  configFile: configuration.toml
+  # Empty content removes this release's override, without removing other files.
+  dropIn: ""
+  reconcileIntervalSeconds: 30
+
+# Deployment model for installing/cleaning up Kata on nodes (mode: install only).
 #   daemonset: the long-running kata-deploy DaemonSet installs Kata on
 #              every matching node and reverts it on pod termination (uninstall).
 #   job:       (default) no always-on component. A tiny k8s-job-dispatcher Job runs

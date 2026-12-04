@@ -12,7 +12,7 @@ access to a privileged kata-deploy pod on every node.
 The rules match CPU security features, so they are harmless where those features
 do not exist; no architecture gating is needed.
 */ -}}
-{{- if eq (include "kata-deploy.nfdRulesActive" . | trim) "true" }}
+{{- if and (ne .Values.mode "config-only") (eq (include "kata-deploy.nfdRulesActive" . | trim) "true") }}
 apiVersion: nfd.k8s-sigs.io/v1alpha1
 kind: NodeFeatureRule
 metadata:

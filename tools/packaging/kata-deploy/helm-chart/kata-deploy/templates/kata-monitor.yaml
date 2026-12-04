@@ -1,4 +1,4 @@
-{{- if .Values.monitor.enabled }}
+{{- if and (ne .Values.mode "config-only") .Values.monitor.enabled }}
 apiVersion: apps/v1
 kind: DaemonSet
 metadata:

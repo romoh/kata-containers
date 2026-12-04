@@ -1,0 +1,22 @@
+# Copyright (c) 2026 The Kata Containers Authors
+#
+# SPDX-License-Identifier: Apache-2.0
+#
+# Prototype: use a locally built image containing the reconcile-config action.
+# Replace the image, node selector, and resolved configuration path for your host.
+mode: config-only
+
+image:
+  reference: example.invalid/kata-deploy
+  tag: config-only-prototype
+
+nodeSelector:
+  example.com/kata-config: enabled
+
+configOnly:
+  configDir: /etc/kata-containers
+  configFile: configuration.toml
+  reconcileIntervalSeconds: 30
+  dropIn: |
+    [runtime]
+    enable_debug = true

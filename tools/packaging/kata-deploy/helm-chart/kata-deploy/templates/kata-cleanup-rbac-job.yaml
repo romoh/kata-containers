@@ -2,6 +2,7 @@
 Post-delete hook Job: removes the kept RBAC (ServiceAccount, ClusterRole, ClusterRoleBinding)
 so no cluster-wide leftovers remain after uninstall. Runs after the DaemonSet SIGTERM cleanup.
 */ -}}
+{{- if ne .Values.mode "config-only" }}
 apiVersion: batch/v1
 kind: Job
 metadata:
@@ -138,4 +139,5 @@ spec:
               value: {{ .Chart.Name }}-dispatcher-role{{ with .Values.env.multiInstallSuffix }}-{{ . }}{{ end }}
             - name: DISPATCHER_ROLE_BINDING_NAME
               value: {{ .Chart.Name }}-dispatcher-rb{{ with .Values.env.multiInstallSuffix }}-{{ . }}{{ end }}
+{{- end }}
 {{- end }}

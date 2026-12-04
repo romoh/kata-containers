@@ -21,7 +21,7 @@ weight, after it). before-hook-creation lets `helm upgrade` re-run the dispatche
 which re-enumerates nodes (idempotent stages skip already-installed nodes and
 pick up newly added ones).
 */ -}}
-{{- if eq (.Values.deploymentMode | default "daemonset") "job" }}
+{{- if and (ne .Values.mode "config-only") (eq (.Values.deploymentMode | default "daemonset") "job") }}
 {{- $root := . }}
 {{- $base := .Chart.Name }}
 {{- if .Values.env.multiInstallSuffix }}

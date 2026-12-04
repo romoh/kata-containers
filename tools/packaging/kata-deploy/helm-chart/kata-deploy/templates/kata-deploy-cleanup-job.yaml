@@ -20,7 +20,7 @@ values.yaml job.cleanup.
 This runs while the release's kept ServiceAccount/RBAC and the job-templates
 ConfigMap still exist; they are torn down only after pre-delete hooks complete.
 */ -}}
-{{- if eq (.Values.deploymentMode | default "daemonset") "job" }}
+{{- if and (ne .Values.mode "config-only") (eq (.Values.deploymentMode | default "daemonset") "job") }}
 {{- $root := . }}
 {{- $base := .Chart.Name }}
 {{- if .Values.env.multiInstallSuffix }}

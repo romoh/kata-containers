@@ -163,7 +163,7 @@ scheduling:
 {{- end }}
 {{- end -}}
 
-{{- if .Values.runtimeClasses.enabled }}
+{{- if and (ne .Values.mode "config-only") .Values.runtimeClasses.enabled }}
 {{- $multiInstallSuffix := .Values.env.multiInstallSuffix }}
 {{- $createDefaultRC := .Values.runtimeClasses.createDefault }}
 {{- $defaultRCName := .Values.runtimeClasses.defaultName }}

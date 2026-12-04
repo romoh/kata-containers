@@ -6,7 +6,13 @@ the first value under a suffix-independent name and reject changes.
 */ -}}
 {{- /* Checks belonging to no single resource are made here, because this object
        is rendered by every install and every upgrade. */ -}}
+{{- $mode := .Values.mode | default "install" -}}
+{{- if not (has $mode (list "install" "config-only")) -}}
+{{- fail "mode must be install or config-only" -}}
+{{- end -}}
+{{- if eq $mode "install" -}}
 {{- include "kata-deploy.validateShimArches" . -}}
+{{- end -}}
 {{- $name := printf "%s-kata-deploy-state" .Release.Name | trunc 63 | trimSuffix "-" -}}
 {{- $wantedSuffix := .Values.env.multiInstallSuffix | default "" | toString -}}
 {{- $wantedMode := .Values.deploymentMode | default "daemonset" | toString -}}
@@ -14,6 +20,17 @@ the first value under a suffix-independent name and reject changes.
 {{- fail (printf "deploymentMode must be one of daemonset or job, got %q" $wantedMode) -}}
 {{- end -}}
 {{- $existing := lookup "v1" "ConfigMap" .Release.Namespace $name -}}
+{{- if and $existing (ne (index ($existing.data | default dict) "mode" | default "install") $mode) -}}
+{{- fail "mode is immutable for an existing release; use a separate release" -}}
+{{- end -}}
+{{- if eq $mode "config-only" -}}
+{{- if and .Release.IsUpgrade (not $existing) -}}
+{{- fail "cannot verify the previous config-only target; the release state ConfigMap is required" -}}
+{{- end -}}
+{{- if and $existing (or (ne (index $existing.data "configDir") .Values.configOnly.configDir) (ne (index $existing.data "configFile") .Values.configOnly.configFile)) -}}
+{{- fail "configOnly.configDir and configOnly.configFile are immutable; reset the override and use a separate release" -}}
+{{- end -}}
+{{- else -}}
 {{- $previousSuffix := "" -}}
 {{- $previousMode := "" -}}
 {{- $known := false -}}
@@ -48,6 +65,7 @@ the first value under a suffix-independent name and reject changes.
 {{- if and $known (ne $previousMode $wantedMode) -}}
 {{- fail (printf "deploymentMode is immutable for an existing release: release %q was installed in %s mode and this upgrade asks for %s. Uninstall the existing mode cleanly before installing the other mode." .Release.Name $previousMode $wantedMode) -}}
 {{- end -}}
+{{- end -}}
 apiVersion: v1
 kind: ConfigMap
 metadata:
@@ -57,5 +75,11 @@ metadata:
     app.kubernetes.io/name: {{ include "kata-deploy.name" . }}
     app.kubernetes.io/instance: {{ .Release.Name }}
 data:
+  mode: {{ $mode | quote }}
+{{- if eq $mode "config-only" }}
+  configDir: {{ .Values.configOnly.configDir | quote }}
+  configFile: {{ .Values.configOnly.configFile | quote }}
+{{- else }}
   multiInstallSuffix: {{ $wantedSuffix | quote }}
   deploymentMode: {{ $wantedMode | quote }}
+{{- end }}

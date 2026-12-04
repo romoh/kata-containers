@@ -1,5 +1,5 @@
 {{- $hasCustomRuntimes := and .Values.customRuntimes.enabled .Values.customRuntimes.runtimes -}}
-{{- if eq (include "kata-deploy.hasCustomConfigsConfigMap" . | trim) "true" }}
+{{- if and (ne .Values.mode "config-only") (eq (include "kata-deploy.hasCustomConfigsConfigMap" . | trim) "true") }}
 ---
 # ConfigMap containing custom runtime configuration and runtime drop-ins
 # This is mounted into the kata-deploy pod at /custom-configs/

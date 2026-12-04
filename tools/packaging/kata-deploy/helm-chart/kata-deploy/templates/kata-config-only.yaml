@@ -1,0 +1,136 @@
+{{- /*
+Copyright (c) 2026 The Kata Containers Authors
+SPDX-License-Identifier: Apache-2.0
+*/ -}}
+{{- if eq .Values.mode "config-only" -}}
+{{- $config := .Values.configOnly -}}
+{{- if or (not (regexMatch "^/[^/]+(/[^/]+)*$" $config.configDir)) (regexMatch "(^|/)\\.{1,2}(/|$)" $config.configDir) -}}
+{{- fail "configOnly.configDir must be an absolute, non-root directory without dot components or a trailing slash" -}}
+{{- end -}}
+{{- if not (regexMatch "^[A-Za-z0-9][A-Za-z0-9._-]*\\.toml$" $config.configFile) -}}
+{{- fail "configOnly.configFile must be a TOML file name, not a path" -}}
+{{- end -}}
+{{- if not .Values.nodeSelector -}}
+{{- fail "config-only mode requires an explicit nodeSelector" -}}
+{{- end -}}
+{{- if not .Values.image.tag -}}
+{{- fail "config-only mode requires image.tag for an image built with the reconcile-config action" -}}
+{{- end -}}
+{{- if not (regexMatch "^[1-9][0-9]*$" (toString $config.reconcileIntervalSeconds)) -}}
+{{- fail "configOnly.reconcileIntervalSeconds must be a positive integer" -}}
+{{- end -}}
+{{- if or (index .Values "node-feature-discovery" "enabled") .Values.customRuntimes.enabled .Values.monitor.enabled .Values.verification.pod .Values.containerd.userDropIn .Values.nodeBinaries .Values.env.multiInstallSuffix -}}
+{{- fail "config-only mode cannot enable NFD, customRuntimes, monitor, verification, containerd.userDropIn, nodeBinaries, or multiInstallSuffix" -}}
+{{- end -}}
+{{- $name := printf "%s-config" (include "kata-deploy.fullname" .) | trunc 63 | trimSuffix "-" -}}
+{{- $revision := printf "%s-%s" ($name | trunc 54 | trimSuffix "-") ($config.dropIn | sha256sum | trunc 8) -}}
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ $revision }}
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "kata-deploy.labels" . | nindent 4 }}
+immutable: true
+data:
+  override.toml: {{ $config.dropIn | quote }}
+---
+apiVersion: apps/v1
+kind: DaemonSet
+metadata:
+  name: {{ $name }}
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "kata-deploy.labels" . | nindent 4 }}
+spec:
+  selector:
+    matchLabels:
+      {{- include "kata-deploy.selectorLabels" . | nindent 6 }}
+      app.kubernetes.io/component: config-only
+  updateStrategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxUnavailable: 1
+  template:
+    metadata:
+      labels:
+        {{- include "kata-deploy.selectorLabels" . | nindent 8 }}
+        app.kubernetes.io/component: config-only
+      annotations:
+        checksum/config: {{ $config.dropIn | sha256sum | quote }}
+    spec:
+      automountServiceAccountToken: false
+      terminationGracePeriodSeconds: 30
+      {{- with .Values.imagePullSecrets }}
+      imagePullSecrets:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      nodeSelector:
+        {{- toYaml .Values.nodeSelector | nindent 8 }}
+      {{- with .Values.tolerations }}
+      tolerations:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.affinity }}
+      affinity:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.priorityClassName }}
+      priorityClassName: {{ . | quote }}
+      {{- end }}
+      securityContext:
+        runAsUser: 0
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: kata-config
+          image: {{ include "kata-deploy.image" . }}
+          imagePullPolicy: {{ .Values.imagePullPolicy }}
+          command: ["/usr/bin/kata-deploy", "reconcile-config"]
+          terminationMessagePolicy: FallbackToLogsOnError
+          env:
+            - name: KATA_CONFIG_DIRECTORY
+              value: /host-config
+            - name: KATA_CONFIG_FILE
+              value: {{ $config.configFile | quote }}
+            - name: KATA_CONFIG_OVERRIDE
+              value: /desired/override.toml
+            - name: KATA_CONFIG_OWNER
+              value: {{ printf "%s/%s" .Release.Namespace .Release.Name | quote }}
+            - name: KATA_CONFIG_INTERVAL_SECONDS
+              value: {{ $config.reconcileIntervalSeconds | quote }}
+          securityContext:
+            privileged: false
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          readinessProbe:
+            httpGet:
+              path: /readyz
+              port: 8090
+            periodSeconds: 5
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: 8090
+            periodSeconds: 30
+          {{- with .Values.resources }}
+          resources:
+            {{- toYaml . | nindent 12 }}
+          {{- end }}
+          volumeMounts:
+            - name: desired
+              mountPath: /desired
+              readOnly: true
+            - name: host-config
+              mountPath: /host-config
+      volumes:
+        - name: desired
+          configMap:
+            name: {{ $revision }}
+        - name: host-config
+          hostPath:
+            path: {{ $config.configDir | quote }}
+            type: Directory
+{{- end }}
